@@ -1605,6 +1605,15 @@ def build(video: str, timing: dict | None = None, words: list[dict] | None = Non
                     mf.append([b["frame"], b["mouth"]])
             if mf:
                 c["mouth_frames"] = mf
+            # Consolidate beats: merge multiple beat objects with same frame into one
+            merged = {}
+            for b in c.get("beats", []):
+                frame = b["frame"]
+                if frame not in merged:
+                    merged[frame] = {}
+                merged[frame].update(b)
+            c["beats"] = [{"frame": f, **data} for f, data in sorted(merged.items())]
+
             # Inject `gait`, `look`, and ensure all beats have needed fields for stage.html animation
             for b in c.get("beats", []):
                 # Add gait cue if moving (stage.html LEGGED check)
