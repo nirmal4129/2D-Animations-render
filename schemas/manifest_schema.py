@@ -86,7 +86,11 @@ class Prop(BaseModel):
     idle: Literal["flicker", "sway", "bob", "graze"] | None = None
 
 
+Treatment = Literal["action", "dialogue", "exposition", "description", "text"]  # how a line of narration is shown
+
+
 class KineticText(BaseModel):
+    id: str | None = None  # referenced by Shot / Line text_overlay_id (a callout for exposition or a question)
     text: str
     x: float
     y: float
@@ -104,6 +108,17 @@ class KineticText(BaseModel):
     words: list[int] | None = None  # start frame of each space-separated word: highlights the word being spoken
 
 
+class TextOverlay(BaseModel):
+    """Exposition / question / title-card text over the picture (global frames, fades 6 frames in and out)."""
+    frame: int = Field(ge=0)
+    text: str
+    style: Literal["title", "callout", "question"] = "callout"
+    duration: int = Field(default=90, gt=0)
+    x: float | None = None  # centre; default: middle of the frame (title/question) or lower third (callout)
+    y: float | None = None
+    size: float | None = None
+
+
 class Shot(BaseModel):
     """One camera set-up inside a scene (coverage): from start_frame until the next shot starts."""
     start_frame: int = Field(ge=0)
@@ -113,6 +128,8 @@ class Shot(BaseModel):
     camera_frames: tuple[int, int] | None = None
     subject: str | None = None
     focus: bool = False  # shallow depth of field: the backdrop softens behind the subject
+    visual_treatment: Treatment | None = None  # how the line this shot covers is shown
+    text_overlay_id: str | None = None  # the callout (in scene.text) that carries that line, if any
 
 
 class Line(BaseModel):  # one spoken line: when it is heard and who/what must be on screen meanwhile (for QA)
@@ -120,6 +137,8 @@ class Line(BaseModel):  # one spoken line: when it is heard and who/what must be
     end_frame: int
     show: list[str] = Field(default_factory=list)  # character / prop ids
     say: str = ""
+    visual_treatment: Treatment | None = None
+    text_overlay_id: str | None = None
 
 
 class Scene(BaseModel):
@@ -160,6 +179,10 @@ class Scene(BaseModel):
             for frame in (enter, exit_):
                 if frame is not None and not self.start_frame <= frame <= self.end_frame:
                     raise ValueError(f"Scene {self.id}: {label} frame {frame} outside [{self.start_frame}, {self.end_frame}]")
+        overlays = {t.id for t in self.text if t.id}
+        refs = [x.text_overlay_id for x in [*self.lines, *(self.shots or [])] if x.text_overlay_id]
+        if set(refs) - overlays:
+            raise ValueError(f"Scene {self.id}: text_overlay_id not in scene text: {sorted(set(refs) - overlays)}")
         ids = [c.id for c in self.characters] + [p.id for p in self.props]
         if len(ids) != len(set(ids)):
             raise ValueError(f"Scene {self.id}: duplicate character/prop ids")
@@ -173,6 +196,7 @@ class Manifest(BaseModel):
     title: str
     theme: Literal["gospel", "zen", "lore"]  # animation style, titles, captions, transitions (engine/stage.html THEMES)
     scenes: list[Scene] = Field(min_length=1)
+    text_overlays: list[TextOverlay] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def validate_scene_order(self) -> "Manifest":

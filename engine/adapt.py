@@ -174,6 +174,8 @@ PROP_WORDS = {"lamp": r"lamps?|lanterns?", "candle": r"candles?", "scroll": r"sc
               "teapot": r"teapot|tea", "rock": r"rock", "pearl": r"pearls?", "baby": r"baby|child|infant", "birds": r"birds?", "thorns": r"thorns?",
               "plant": r"plants?|grain|wheat|blade", "tree": r"tree", "dove": r"dove", "eagle": r"eagle", "oxen": r"oxen|ox", "flock": r"flock", "stones": r"stones|rocky", "vine": r"vines?|vineyard"}
 _VB = {}
+ARRIVE = {"came", "come", "comes", "arrived", "arrive", "arrives", "gathered", "joined", "flocked", "streamed"}
+GROUPS = r"crowd|people|collectors|sinners|pharisees|scribes|multitude|villagers|disciples|neighbou?rs|throng|soldiers|fishermen|farmers|widows"
 EDGE = (-170, 2090)  # just outside the frame: where entrances start and exits end
 ARMS = {"arm_left", "forearm_left", "arm_right", "forearm_right"}
 def carry_spot(th: dict, p: dict, kind: str) -> tuple[float, float]:
@@ -342,10 +344,22 @@ def perform_lines(people: list[dict], crowd: list[dict], said: list[dict], lines
         if li > 0 and who not in {e[0] for e in entr} and who not in (stay or ()) and (who in byid or who == "crowd"):  # (unless still here from the last scene)
             entr.append((who, li, None))
 
+    # ---- arrivals: "X came / arrived" with a crowd in the scene walks the crowd on in waves (one group per such line)
+    waves = {}  # line -> (first, last+1) crowd members who walk on for it
+    arrive = [li for li, ln in enumerate(lines) if crowd and not any(e[0] == "crowd" and e[1] == li and e[2] for e in entr)
+              and any(norm(w) in ARRIVE for w in ln["say"].split())
+              and ("crowd" in ln["actors"] or "crowd" in ln["action"] or re.search(GROUPS, ln["say"].lower()))]
+    if arrive:
+        entr[:] = [e for e in entr if e[0] != "crowd" or e[2]]  # replace the all-at-once crowd entrance
+        step = max(1, len(crowd) // len(arrive))
+        for k, li in enumerate(arrive):
+            waves[li] = (k * step, len(crowd) if k == len(arrive) - 1 else (k + 1) * step)
+            entr.append(("crowd", li, "walk"))
+
     def edge(x):
         return EDGE[0] if x < 960 else EDGE[1]
 
-    def come_on(it, x, y, s, how, f, person, back=False):
+    def come_on(it, x, y, s, how, f, person, back=False, maxf=999):
         how = how or ("walk" if person else "pop")
         f = max(start_f, f - (8 if how in ("walk", "run") else 0))
         tr = it["rig"]["transform"] if "rig" in it else it["transform"]
@@ -359,7 +373,7 @@ def perform_lines(people: list[dict], crowd: list[dict], said: list[dict], lines
             return
         if how in ("walk", "run"):
             tr["x"] = edge(x)
-            dur = go(it, x, None, f, how, s)
+            dur = go(it, x, None, f, how, s, minf=30, maxf=maxf)  # an entrance is always visible: 1 s+ of walking
             it["beats"].append({"frame": f + dur + 4, "flip": fl})  # arrived: turn to face the scene again
             it.update(enter_frame=f, animation="none")
         elif how == "fly":
@@ -713,12 +727,12 @@ def perform_lines(people: list[dict], crowd: list[dict], said: list[dict], lines
                 th["item"]["beats"].append({"frame": f, "ease": 10, "transform": {"scale": th["s"]}})
                 add(a[1], f + 10, ease=10, pose=rest_arms(posture(a[1]["item"]["beats"], f)), _keep=True)
 
-    def go(it, x, y, f, how, s, gone=False):  # walk/run/fly an item to x (y) from frame f, facing the way it goes
+    def go(it, x, y, f, how, s, gone=False, minf=0, maxf=999):  # walk/run/fly an item to x (y) from frame f, facing the way it goes
         x0 = it["rig"]["transform"]["x"] if "rig" in it else it["transform"]["x"]
         for b in sorted(it["beats"], key=lambda b: b["frame"]):
             if b["frame"] <= f and "x" in (b.get("transform") or {}):
                 x0 = b["transform"]["x"]
-        dur = walk_frames(abs(x - x0), "run" if how in ("run", "fly") else "walk")
+        dur = max(minf, min(maxf, walk_frames(abs(x - x0), "run" if how in ("run", "fly") else "walk")))
         if abs(x - x0) > 1:
             it["beats"].append({"frame": f, "flip": x < x0})
         it["beats"].append({"frame": f, "ease": dur, "transform": {"x": x, **({"y": y} if y is not None else {})},
@@ -768,9 +782,10 @@ def perform_lines(people: list[dict], crowd: list[dict], said: list[dict], lines
             p = byid[who]
             come_on(p["item"], p["x"], p["y"], p["s"], how, cue_frame(li), True, back)
         elif who == "crowd":
-            for j, c in enumerate(crowd):
+            lo, hi = waves.get(li, (0, len(crowd)))
+            for j, c in enumerate(crowd[lo:hi]):  # staggered: each walks on a few frames after the last, in 2-3 s
                 tr = c["rig"]["transform"]
-                come_on(c, tr["x"], tr["y"], tr["scale"], how, cue_frame(li) + 5 * j, True, back)
+                come_on(c, tr["x"], tr["y"], tr["scale"], how, cue_frame(li) + (11 if li in waves else 5) * j, True, back, 90 if li in waves else 999)
         elif who in things:
             t = things[who]
             rx = next((rx for rx, arts in SS.DEMANDS.items() if t["art"] in arts), re.escape(t["art"])) + r"|" + re.escape(t["id"])
@@ -1106,8 +1121,61 @@ def cam(z: float, cx: float, cy: float) -> dict:  # keep the 2400x1080 backdrop 
             "zoom": round(z, 3), "easing": "easeInOutCubic"}
 
 
+EXPO_RX = re.compile(r"\b(?:that is (?:because|why)|that's (?:because|why)|which means|in other words|what if|why (?:would|did|do|does|is|was|were)|"
+                     r"how (?:could|can|did|would)|the (?:reason|point|lesson|truth|secret)|because|meaning)\b", re.I)
+
+
+def treatments(lines: list[dict]) -> list[str]:
+    """How each script line is shown: dialogue (a character speaks: mouth + close-up), action (animated), exposition
+    (reasoning: a text callout), text (a question, or narration nobody on screen acts: a callout, questions emphasised),
+    description (people named without acting: they are revealed, entering on their line)."""
+    out = []
+    for ln in lines:
+        text = ln["say"].strip().strip('"')
+        acts = ln.get("action") or ln.get("enter") or ln.get("exit") or ln.get("move")
+        if ln["by"] != "narrator":
+            out.append("dialogue")
+        elif acts:
+            out.append("action")
+        elif text.endswith("?"):
+            out.append("text")
+        elif EXPO_RX.search(text):
+            out.append("exposition")
+        else:
+            out.append("description" if ln["actors"] else "text")
+    return out
+
+
+def callout_text(say: str, most: int = 90) -> str:
+    """The sentence, cut at a clause boundary if it is long: a callout is read in a glance."""
+    say = say.strip().strip('"')
+    if len(say) <= most:
+        return say
+    cut = max(say.rfind(c, 0, most) for c in ",;:")
+    return (say[:cut] if cut > 30 else say[:say.rfind(" ", 0, most)]).rstrip(" ,;:") + "..."
+
+
+def callouts(lines: list[dict], kinds: list[str], said: list[dict], sid: str, sf: int, ef: int, busy: list[dict]) -> dict[int, dict]:
+    """line index -> text overlay for the lines shown as text (questions pop, exposition fades). Skipped when the line
+    is too short to read or an overlay / graphic / quote already holds the screen then."""
+    out, taken = {}, [(t["enter_frame"], t["exit_frame"]) for t in busy if t["style"] in ("graphic", "quote", "cc", "caption", "title", "subtitle")]
+    for k, (ln, kind) in enumerate(zip(lines, kinds)):
+        ws = said[ln["w0"]:ln["w1"] + 1]
+        if kind not in ("text", "exposition") or not ws:
+            continue
+        a, b = max(sf, F(ws[0]["start"]) - 2), min(ef, F(ws[-1]["end"] + 0.6))
+        if b - a < FPS or any(a < y and x < b for x, y in taken):
+            continue
+        q = ln["say"].strip().strip('"').endswith("?")
+        out[k] = {"id": f"{sid}-t{k}", "text": callout_text(ln["say"]), "x": FR["W"] / 2, "y": FR["title_y"] + 60 if q else FR["H"] - 150,
+                  "enter_frame": a, "exit_frame": b, "style": "caption" if q else "cc", "animation": "pop" if q else "fade"}
+        taken.append((a, b))
+    return out
+
+
 def plan_coverage(chars: list, props: list, focus: list[float], said: list[dict], lines: list[dict], talk: list, cues: list,
-                  new_place: bool, prev: dict | None, i: int, sf: int, ef: int, theme: str) -> tuple[list[dict], list[dict]]:
+                  new_place: bool, prev: dict | None, i: int, sf: int, ef: int, theme: str,
+                  kinds: list[str] | None = None) -> tuple[list[dict], list[dict]]:
     """Cover one scene like a film editor: cut it into shots at its lines, and frame each on what that line does.
 
     establishing  first shot in a new place: wide on everything, a slow pull-back reveal
@@ -1119,7 +1187,9 @@ def plan_coverage(chars: list, props: list, focus: list[float], said: list[dict]
     medium        a line acted by someone: on them (and who they face), knees up
     full          otherwise: the people framed full-figure, held still
     pan/drift-in  no one in the shot: travel across or ease into the scenery
-    Two shots in a row never have the same size on the same subject (no jump cuts)."""
+    Two shots in a row never have the same size on the same subject (no jump cuts).
+    Every shot also gets the `visual_treatment` of the line it covers (see `treatments`) and that line's index."""
+    kinds = kinds or treatments(lines)
     W, H = FR["W"], FR["H"]
     base, mv = ZMIN, MOVE.get(theme, 1.0)
     people = [c for c in chars if not c["asset"].startswith("crowd")]
@@ -1261,13 +1331,16 @@ def plan_coverage(chars: list, props: list, focus: list[float], said: list[dict]
             if c0 == c1:
                 kind, why, c1 = "drift-in", "no one in shot, no room to pan: ease in on the scenery", cam(z * (1 + 0.12 * mv), cx, cy)
         sub_name = subj["asset"] if subj is not None else None
-        shot = {"start_frame": s0, "shot": kind, "camera": c0, "camera_end": c1, **({"subject": sub_name} if sub_name else {})}
+        li = next((k for k, ln in enumerate(lines) if ln["w0"] <= w0 <= ln["w1"]), None)
+        treat = kinds[li] if li is not None else "description"
+        shot = {"start_frame": s0, "shot": kind, "camera": c0, "camera_end": c1, "visual_treatment": treat,
+                **({"subject": sub_name} if sub_name else {})}
         if frames:
             shot["camera_frames"] = frames
         if kind in ("close", "reaction", "insert", "push"):
             shot["focus"] = True  # shallow depth of field: the backdrop softens behind the subject
         shots.append(shot)
-        notes.append({"shot": kind, "why": why, "subject": sub_name, "start": round(s0 / FPS, 2), "end": round(s1 / FPS, 2),
+        notes.append({"shot": kind, "why": why, "subject": sub_name, "visual_treatment": treat, "line": li, "start": round(s0 / FPS, 2), "end": round(s1 / FPS, 2),
                       "say": " ".join(w["word"] for w in said[w0:w1 + 1]) if w1 >= w0 else ""})
         last = (kind, sub_name)
     return shots, notes
@@ -1509,7 +1582,7 @@ def build(video: str, timing: dict | None = None, words: list[dict] | None = Non
     starts[0] = 0.0
     theme = SS.CHANNELS[script.channel]
     scenes, notes = [], []
-    named = set()  # who has had a name label
+    named, seen = set(), set()  # who has had a name label / has appeared in the video
     last_graphic = {"f": -GRAPHIC_GAP}
     for i, (beat, t) in enumerate(zip(flat, spoken)):
         ci, bi = beat["chapter"], beat["beat"]
@@ -1533,8 +1606,14 @@ def build(video: str, timing: dict | None = None, words: list[dict] | None = Non
             if mf:
                 c["mouth_frames"] = mf
         new_place = i == 0 or bi == 0 or beat["place"] != flat[i - 1]["place"]
+        kinds = treatments(beat["lines"])
+        for c in chars:  # a person new to the video is revealed with an entrance (pop-in), not hard-cut onto the set
+            who = c["id"].split("-", 1)[-1]
+            if who not in seen and who in script.characters and not c.get("enter_frame") and not c["asset"].startswith("crowd"):
+                c.update(enter_frame=sf, animation="pop")
+            seen.add(who)
         shots, shot_notes = plan_coverage(chars, props, focus, said, beat["lines"], talk, cues, new_place,
-                                          notes[-1] if notes else None, i, sf, ef, theme)
+                                          notes[-1] if notes else None, i, sf, ef, theme, kinds)
         for k, note in enumerate(shot_notes):
             note.update(id=sid if k == 0 else f"{sid}.{k + 1}", place=f"{beat['place']}/{beat['sky']}",
                         cast=[c["asset"] for c in chars if not c["asset"].startswith("crowd")], props=[p["asset"] for p in props],
@@ -1558,6 +1637,16 @@ def build(video: str, timing: dict | None = None, words: list[dict] | None = Non
                 texts.insert(1, {"text": sub, "x": FR["W"] / 2, "y": FR["title_y"] + 240, "enter_frame": sf, "exit_frame": card_end,
                                  "style": "subtitle", "animation": "fade" if sf else "none"})
         lines = must_show(beat["lines"], said, sid, chars, props, beat["props"])
+        pop = callouts(beat["lines"], kinds, said, sid, sf, ef, texts)  # text for exposition / questions / unseen narration
+        texts += pop.values()
+        spoken_ix = [k for k, ln in enumerate(beat["lines"]) if said[ln["w0"]:ln["w1"] + 1]]
+        for k, ln_out in zip(spoken_ix, lines):  # must_show skips lines with no heard words
+            ln_out["visual_treatment"] = kinds[k]
+            if k in pop:
+                ln_out["text_overlay_id"] = pop[k]["id"]
+        for sh, note in zip(shots, shot_notes):
+            if note["line"] in pop:
+                sh["text_overlay_id"] = note["text_overlay_id"] = pop[note["line"]]["id"]
         reframe(shots, shot_notes, lines, chars + props, sf, ef)
         scenes.append({"id": sid, "start_frame": sf, "end_frame": ef, "background": beat["place"], "sky": beat["sky"],
                        "fx": beat["fx"], "transition": "dip" if bi == 0 and ci > 0 else "cut", "shot": shots[0]["shot"],
