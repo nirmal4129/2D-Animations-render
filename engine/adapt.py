@@ -50,6 +50,7 @@ POSES = {
     "pray": {"arm_left": -25, "forearm_left": -60, "arm_right": 25, "forearm_right": 60, "head": 5},
     "explain": {"arm_left": 15, "forearm_left": -70, "arm_right": -15, "forearm_right": 70},
     "open": {"arm_left": 35, "forearm_left": -20, "arm_right": -60, "forearm_right": -30},
+    "gather": {"arm_left": 55, "forearm_left": -95, "arm_right": -55, "forearm_right": 95, "head": 6},  # both hands lift the hem / gather the robe
     "embrace": {"arm_left": -60, "forearm_left": -40, "arm_right": 60, "forearm_right": 40, "head": 4},
     "fear": {"arm_left": 70, "forearm_left": -70, "arm_right": -70, "forearm_right": 70, "head": -4},
     "sad": {"arm_left": -15, "forearm_left": -40, "arm_right": 15, "forearm_right": 40, "head": 10},
@@ -117,7 +118,7 @@ VERB_WORDS = {k: re.compile(v) for k, v in {
     "look": r"look\w*|star(e|ed|es|ing)|watch\w*|saw|sees?|gaz\w*|turn\w*|noticed", "listen": r"listen\w*|heard|hears?",
     "give": r"gave|giv\w*|hand\w*|offer\w*", "hold": r"held|holds?|took|takes?|picked|grab\w*|carr\w*|clicked",
     "drop": r"drop\w*|threw|throws?|smash\w*", "work": r"work\w*|buil[dt]\w*|hammer\w*|weld\w*|cut\w*|chisel\w*|row\w*",
-    "pray": r"pray\w*", "bow": r"bow\w*", "bless": r"bless\w*", "cower": r"cower\w*|hid\w*|flinch\w*|shr[ai]nk|crouch\w*",
+    "pray": r"pray\w*", "bow": r"bow\w*", "bless": r"bless\w*", "gather": r"gather\w*|hitch\w*|tuck\w*", "cower": r"cower\w*|hid\w*|flinch\w*|shr[ai]nk|crouch\w*",
     "scream": r"scream\w*|shout\w*|yell\w*|cried", "read": r"read\w*|found", "eat": r"ate|eat\w*", "sleep": r"sl(ept|eep\w*)|asleep",
     "wave": r"wav\w*", "dance": r"danc\w*", "reach": r"reach\w*|grab\w*|pull\w*", "meditate": r"meditat\w*",
     "sweep": r"sweep\w*|swept", "shoulder": r"shoulder\w*|lift\w*|carr\w*", "ride": r"r[oi]de\w*|riding", "lie": r"l(ie|ay|ying)\w*",
@@ -209,7 +210,7 @@ def act_beats(c: dict, person: bool, t0: float, t1: float, x: float, y: float, s
         do, at = a["do"], t0 + (a.get("at") or 0)
         dur = a.get("dur") or (1.5 if do == "run" else 3.0)
         f = F(at)
-        if do in ("walk", "run", "climb", "fly", "drift", "glide", "roll"):
+        if do in ("walk", "limp", "run", "climb", "fly", "drift", "glide", "roll"):
             if do == "climb":
                 tx, ty = x, (GF + (a["to"] - GF)) if a.get("to") is not None else y
             else:
@@ -218,7 +219,7 @@ def act_beats(c: dict, person: bool, t0: float, t1: float, x: float, y: float, s
             tr = {"y": ty} if do == "climb" else {"x": tx, "y": ty}
             if do == "roll":
                 tr["rotation"] = -math.degrees((tx - x) / (60 * s))
-            gait = {"gait": do} if do in ("walk", "run") and person else {}  # stage.html cycles the legs
+            gait = {"gait": do} if do in ("walk", "limp", "run") and person else {}  # stage.html cycles the legs
             beats.append({"frame": f, "ease": F(dur), "transform": tr, **gait})
             if do == "climb" and person:
                 k = 0
@@ -449,7 +450,7 @@ def perform_lines(people: list[dict], crowd: list[dict], said: list[dict], lines
                 add(p, f, ease=dur, transform={"x": tx}, gait="walk")
                 p["x"], f = tx, f + dur
         mount = next((r for r in riding if r[0] is p), None)
-        if mount and (act in ("walk", "run", "stand", "jump", "dash", "fall") or act == "drop" and thing is mount[1]):  # climb down first
+        if mount and (act in ("walk", "limp", "run", "stand", "jump", "dash", "fall") or act == "drop" and thing is mount[1]):  # climb down first
             riding.remove(mount)
             p["x"] = mount[1]["x"] + 110 * s * (-1 if facing_left(p, f) else 1)
             if act == "fall":  # thrown: flung clear and down in one motion, no polite step
@@ -481,7 +482,7 @@ def perform_lines(people: list[dict], crowd: list[dict], said: list[dict], lines
             held["item"]["beats"] += [{"frame": f + 4, "ease": 10, "transform": {"rotation": tip, "x": x0 + 1.75 * tip * s}},
                                       {"frame": f + 70, "ease": 12, "transform": {"rotation": 0, "x": x0}}]
             return
-        if act in ("pray", "raise", "reach", "point", "bless", "embrace", "read", "carry", "eat"):
+        if act in ("pray", "raise", "reach", "point", "bless", "embrace", "gather", "read", "carry", "eat"):
             transient(p, f, POSES["reach" if act == "point" else act], {"pray": 70, "read": 70, "carry": 70}.get(act, 45))
         elif act in ("kneel", "sit", "stand"):
             set_posture(p, f, act)
@@ -544,16 +545,16 @@ def perform_lines(people: list[dict], crowd: list[dict], said: list[dict], lines
             for k in range(4):
                 add(p, f + k * 7, ease=6, pose={**POSES["wave"], "forearm_right": -35 if k % 2 else -5})
             add(p, f + 34, ease=10, pose=rest_arms(posture(p["item"]["beats"], f)))
-        elif act in ("walk", "run"):
+        elif act in ("walk", "limp", "run"):
             if not standing:  # sitting, kneeling or lying: get up first
                 add(p, f, ease=12, pose={**LEGS_STAND, **rest_arms("stand")}, transform={"y": p["y"], "rotation": 0})
                 f += 14
-            dx =(target - p["x"]) if target is not None else (100 if act == "walk" else 200) * s * (1 if p["x"] < 960 else -1)
+            dx =(target - p["x"]) if target is not None else (200 if act == "run" else 60 if act == "limp" else 100) * s * (1 if p["x"] < 960 else -1)
             for q in sorted((q for q in people if q is not p), key=lambda q: abs(q["x"] - p["x"])):  # personal space: never end inside someone
                 tx = p["x"] + dx
                 if abs(tx - q["x"]) < 150 * s and (q["x"] - p["x"]) * dx > 0:
                     dx = q["x"] - 150 * s * (1 if dx > 0 else -1) - p["x"]
-            dur = max(24, round(abs(dx) / (4.5 if act == "walk" else 10)))  # walking ~135 units a second
+            dur = max(24, round(abs(dx) / {"run": 10, "limp": 2.5}.get(act, 4.5)))  # walking ~135 units a second, limping ~75
             if abs(dx) > 1:
                 add(p, f, flip=dx < 0)  # walk forwards, never backwards
             add(p, f, ease=dur, transform={"x": p["x"] + dx}, gait=act)
@@ -721,7 +722,7 @@ def perform_lines(people: list[dict], crowd: list[dict], said: list[dict], lines
         if abs(x - x0) > 1:
             it["beats"].append({"frame": f, "flip": x < x0})
         it["beats"].append({"frame": f, "ease": dur, "transform": {"x": x, **({"y": y} if y is not None else {})},
-                            **({"gait": how} if how in ("walk", "run", "fly", "ride", "lift") else {})})
+                            **({"gait": how} if how in ("walk", "limp", "run", "fly", "ride", "lift") else {})})
         if gone:
             it["exit_frame"] = min(end_f, f + dur)
         return dur

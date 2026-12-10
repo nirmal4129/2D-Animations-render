@@ -39,9 +39,18 @@ const FACE = {
   rage: ["angry", "angry", "grit"], contempt: ["narrow", "neutral", "smirk"], pride: ["neutral", "raised", "smirk"], cunning: ["narrow", "angry", "smirk"],
   determined: ["neutral", "angry", "X"], menace: ["narrow", "angry", "X"],
 };
+// Emotional body language, laid over the scripted poses (adapt.EMOTION_BODY sets the arms; this shapes the whole body).
+// [head droop deg (+ = down), shoulders deg (+ = open, - = drawn in), height (hunch/crouch < 1, chest up > 1), width, breath size]
+const POSTURE = (() => {
+  const shame = [9, -12, 0.95, 0.96, 0.45], sad = [6, -8, 0.96, 0.97, 0.5], joy = [-6, 14, 1.04, 1.03, 1.8], fear = [3, -10, 0.92, 0.96, 1.4],
+        anger = [-2, 6, 1.02, 1.04, 0.4], calm = [0, 4, 1, 1, 1], flat = [0, 0, 1, 1, 1];
+  return { neutral: flat, shame, sad, grief: sad, weary: sad, despair: sad, joy, happy: joy, hope: joy, awe: joy, amused: joy, love: joy, pride: joy,
+    fear, worried: fear, shocked: fear, surprise: fear, angry: anger, rage: anger, menace: anger, determined: anger, contempt: anger, cunning: anger,
+    calm, serene: calm, curious: calm };
+})();
 const JOINTS = ["torso", "head", "arm_left", "forearm_left", "arm_right", "forearm_right", "leg_left", "leg_right"];
 const MOUTH_MIX = 3;  // frames to crossfade between lip shapes
-const POSE_EASE = 8, ENTER = 12, EXIT = 8, DIP = 10;
+const PROP_FADE = 6, POSE_EASE = 8, ENTER = 12, EXIT = 8, DIP = 10;
 const LAG = { forearm_left: 2, forearm_right: 2, head: 2 };  // follow-through: these trail their parent joint (frames)
 const SERIF = "'Liberation Serif', 'DejaVu Serif', serif";
 const BODY = "'Inter', 'DejaVu Sans', 'Liberation Sans', sans-serif";  // bundled: captions never depend on system fonts
@@ -104,7 +113,7 @@ const SKIES = {
   night: { top: "#0f1b3d", bottom: "#2b3f73", orb: [1680, 180, 46, "#f6efd2"], tint: ["#1e2f6b", 0.36], stars: true },
   storm: { top: "#3c4654", bottom: "#7b8794", orb: null, tint: ["#3c4654", 0.3] },
 };
-const LEGGED = new Set(["walk", "run", "fly"]);
+const LEGGED = new Set(["walk", "limp", "run", "fly"]);
 const EASE = {
   linear: t => t,
   easeInOutCubic: t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
@@ -144,12 +153,12 @@ async function loadSvg(path) {
 }
 
 // ---------- timing helpers ----------
-function lifetime(d, s, f) {  // null = hidden; otherwise entrance/exit progress 0..1
+function lifetime(d, s, f, inF = ENTER, outF = EXIT) {  // null = hidden; otherwise entrance/exit progress 0..1
   const enter = d.enter_frame ?? s.start_frame, exit = d.exit_frame ?? null;
   if (f < enter || (exit !== null && f >= exit)) return null;
   return {
-    pIn: enter === s.start_frame ? 1 : clamp01((f - enter) / ENTER),
-    pOut: exit === null || exit >= s.end_frame ? 1 : clamp01((exit - f) / EXIT),
+    pIn: enter === s.start_frame ? 1 : clamp01((f - enter) / inF),
+    pOut: exit === null || exit >= s.end_frame ? 1 : clamp01((exit - f) / outF),
   };
 }
 function animate(type, p) {
@@ -193,11 +202,10 @@ const toScreen = (x, y) => [W / 2 + CAM.zoom * (x - 960 - CAM.x), H / 2 + CAM.zo
 function hide(g) { g.setAttribute("display", "none"); }
 
 // ---------- actors ----------
-function blinkAt(f, seed) {  // irregular blinks, every 2-3.5 s, sometimes a double blink
-  const n = Math.floor((f + seed) / 80), o = (f + seed) % 80, r = rand(n, seed);
-  if (r < 0.15) return false;
-  const at = Math.floor(r * 60);
-  return (o >= at && o < at + 4) || (r > 0.82 && o >= at + 7 && o < at + 10);
+function blinkAt(f, seed) {  // a 0.2 s (6 frame) blink every ~3.5 s at a seeded offset, sometimes a double blink
+  const n = Math.floor((f + seed) / 105), o = (f + seed) % 105, r = rand(n, seed);
+  const at = 5 + Math.floor(r * 80);
+  return (o >= at && o < at + 6) || (r > 0.82 && o >= at + 9 && o < at + 15);
 }
 async function buildCharacter(d, parent, scene) {
   const shadow = d.shadow === false ? null : el("ellipse", { rx: 44, ry: 8, fill: "#000" }, parent);
@@ -232,16 +240,24 @@ async function buildCharacter(d, parent, scene) {
       // the move. Stride strength follows the actual speed, so steps ease in and out with the move itself.
       let gait = null;  // a "ride" or "lift" move is carried: no stepping
       for (const b of d.beats) { if (b.frame > f) break; if (b.transform?.x != null) gait = LEGGED.has(b.gait) ? b : null; }
-      let swing = 0, bob = 0, lean = 0, moveDir = 0;
+      let swing = 0, bob = 0, lean = 0, moveDir = 0, legR = 1;
       if (gait) {
-        const run = gait.gait !== "walk", dx = tr.x - transformAt(d, base, f - 1).x;
+        const run = gait.gait === "run" || gait.gait === "fly", limp = gait.gait === "limp", dx = tr.x - transformAt(d, base, f - 1).x;
         const k = EASE.easeInOutCubic(clamp01(Math.abs(dx) / tr.scale / (run ? 1.6 : 0.7)));
-        const ph = ((fp - gait.frame) / (run ? 12 : 18)) * 2 * Math.PI;
+        const ph = ((fp - gait.frame) / (run ? 12 : limp ? 28 : 18)) * 2 * Math.PI;
         swing = (run ? 34 : 24) * k * Math.sin(ph);
-        bob = (run ? 9 : 5) * tr.scale * k * Math.abs(Math.sin(ph));
-        moveDir = Math.sign(dx); lean = (run ? 7 : 3) * k * moveDir;
+        bob = (run ? 9 : 5) * tr.scale * k * Math.abs(Math.sin(ph)) * (limp ? (Math.sin(ph) > 0 ? 1.8 : 0.4) : 1);  // limp: drops hard on the good leg
+        legR = limp ? 0.3 : 1;  // the bad leg barely swings
+        moveDir = Math.sign(dx); lean = (run ? 7 : limp ? 5 : 3) * k * moveDir;
       }
-      g.setAttribute("transform", `translate(${tr.x} ${tr.y + an.dy - bob}) rotate(${tr.rotation + lean}) scale(${flip * tr.scale * an.s * an.sx} ${tr.scale * an.s}) translate(${-ox} ${-oy})`);
+      // Posture: each channel eases between emotions over the beat's ease (8 frames). Closed postures bite harder on a small
+      // figure, open ones on a big one.
+      const P = [0, 1, 2, 3, 4].map(i => track(d.beats, b => b.expression ? (POSTURE[b.expression] || POSTURE.neutral)[i] : undefined, (POSTURE[d.rig.expression] || POSTURE.neutral)[i], fp));
+      const sc = Math.max(0.75, Math.min(1.4, 1 + (tr.scale - 1) * 0.6)), pm = v => (v < 0 ? 2 - sc : sc);  // closed: small figure more, open: big figure more
+      const pHead = P[0] * (P[0] > 0 ? 2 - sc : sc), pArm = P[1] * pm(P[1]), pSy = 1 + (P[2] - 1) * pm(P[2] - 1), pSx = 1 + (P[3] - 1) * pm(P[3] - 1);
+      // Chest rises/falls +-2.5 px on a 2.5 s breath, bigger in joy, subtle in shame (head rides with it); hips sway +-1.5 px every 4.5 s.
+      const breath = 2.5 * P[4] * Math.sin((fp / 75) * 2 * Math.PI + phase), sway = 1.5 * Math.sin((fp / 135) * 2 * Math.PI + phase * 0.7);
+      g.setAttribute("transform", `translate(${tr.x} ${tr.y + an.dy - bob}) rotate(${tr.rotation + lean}) scale(${flip * tr.scale * an.s * an.sx * pSx} ${tr.scale * an.s * pSy}) translate(${-ox + sway} ${-oy})`);
       self.at = { x: tr.x, y: tr.y - bob, s: tr.scale * an.s, lying: Math.abs(tr.rotation) > 45 };
       g.setAttribute("opacity", an.o * life.pOut);
       if (shadow) {  // contact shadow stays on the ground: shrinks at the top of each step, fades as the figure rises
@@ -250,16 +266,39 @@ async function buildCharacter(d, parent, scene) {
         shadow.setAttribute("opacity", (TH.shadow * an.o * life.pOut * k).toFixed(3));
       }
       // Idle breathing so a held pose never looks frozen. Head is a sibling of torso, so it inherits torso rotation here.
-      const torso = track(d.beats, b => b.pose?.torso, 0, fp) + 0.6 * Math.sin((fp / 90) * 2 * Math.PI + phase);
-      const cycle = { leg_left: swing, leg_right: -swing, arm_left: -0.6 * swing, arm_right: -0.6 * swing, head: -0.12 * swing };
+      const torso = track(d.beats, b => b.pose?.torso, 0, fp) + 0.6 * P[4] * Math.sin((fp / 75) * 2 * Math.PI + phase);
+      // Arm twitch: every 5 s (150 frames) one arm, chosen by seed, flicks ~4 deg over 20 frames.
+      const tw = Math.floor((fp + phase) / 150), tk = ((fp + phase) % 150) / 20, twitch = tk < 1 ? 4 * Math.sin(tk * Math.PI) * (rand(tw, phase + 9) < 0.5 ? 1 : -1) : 0, twArm = rand(tw, phase + 5) < 0.5 ? "arm_left" : "arm_right";
+      // Gaze at a character: a beat with look:"<id>" turns eyes (full) and head (up to 15 deg) toward that figure, tracking
+      // it as it moves; a later numeric/null look (or an unknown id) releases it. Blend in/out over 4 frames.
+      let gz = null, gzOn = -1e9, gzOff = -1e9;
+      for (const b of d.beats) {
+        if (b.frame > f) break;
+        if (typeof b.look === "string") { if (b.look !== gz?.id || gzOff >= gzOn) gzOn = b.frame; gz = { id: b.look }; gzOff = -1e9; }
+        else if (gz && b.look !== undefined) gzOff = b.frame;
+      }
+      let gzW = 0, gzHead = 0, gzX = 0, gzY = 0;
+      const tg = gz && CUR_SC?.byId[gz.id]?.at;
+      if (gz && (tg || gzOff > -1e8)) {
+        gzW = EASE.easeInOutCubic(clamp01((f - gzOn) / 4)) * (gzOff > -1e8 ? 1 - EASE.easeInOutCubic(clamp01((f - gzOff) / 4)) : 1);
+        if (tg) { gz.dx = tg.x - tr.x; gz.dy = tg.y - tr.y; }  // remember the last seen spot so the release eases from it
+        const dir = Math.sign(gz.dx || 0), mag = clamp01(Math.abs(gz.dx || 0) / 400);
+        gzHead = gzW * dir * flip * 15 * (0.4 + 0.6 * mag);
+        gzX = gzW * clamp01(Math.abs(gz.dx || 0) / 150) * dir * flip;
+        gzY = gzW * Math.max(-1, Math.min(1, (gz.dy || 0) / 200));
+      }
+      const cycle = { leg_left: swing, leg_right: -swing * legR, arm_left: -0.6 * swing, arm_right: -0.6 * swing, head: -0.12 * swing };
       for (const [j, { n, pivot }] of Object.entries(joints)) {
-        if (j === "torso") { n.setAttribute("transform", `rotate(${torso.toFixed(3)} ${pivot})`); continue; }
+        if (j === "torso") { n.setAttribute("transform", `translate(0 ${breath.toFixed(3)}) rotate(${torso.toFixed(3)} ${pivot})`); continue; }
         const legs = j.startsWith("leg");
-        let deg = track(d.beats, b => b.pose?.[j], 0, fp - (LAG[j] || 0), legs ? EASE.easeInOutCubic : EASE.gesture) + (cycle[j] || 0);
+        let deg = track(d.beats, b => b.pose?.[j], 0, fp - (LAG[j] || 0), legs ? EASE.easeInOutCubic : EASE.gesture) + (cycle[j] || 0) + (j === twArm ? twitch : 0);
         if (j === "head") {
-          deg += 1.2 * Math.sin((fp / 70) * 2 * Math.PI + phase * 1.3);
-          n.setAttribute("transform", `rotate(${torso.toFixed(3)} ${joints.torso.pivot}) rotate(${deg.toFixed(3)} ${pivot})`);
-        } else n.setAttribute("transform", `rotate(${deg.toFixed(3)} ${pivot})`);
+          deg += gzHead + pHead + 1.2 * Math.sin((fp / 70) * 2 * Math.PI + phase * 1.3);
+          n.setAttribute("transform", `translate(0 ${breath.toFixed(3)}) rotate(${torso.toFixed(3)} ${joints.torso.pivot}) rotate(${deg.toFixed(3)} ${pivot})`);
+        } else {
+          if (j === "arm_left") deg += pArm; else if (j === "arm_right") deg -= pArm;
+          n.setAttribute("transform", `rotate(${deg.toFixed(3)} ${pivot})`);
+        }
       }
       let expr = d.rig.expression || "neutral", mouth = "X", prevMouth = "X", mouthAt = -1e9, aim = lookDir;
       for (const b of d.beats) {
@@ -272,7 +311,7 @@ async function buildCharacter(d, parent, scene) {
       // nearest figure) with glances to camera; saccades are instant.
       const slot = Math.floor((f + phase) / 75), glance = rand(slot, phase + 3);
       const look = moveDir || (glance < 0.3 ? 0 : glance > 0.9 ? -aim : aim);
-      for (const pp of pupils) pp.setAttribute("transform", `translate(${(3.5 * look * flip).toFixed(2)} ${glance > 0.95 ? -2 : 0})`);
+      for (const pp of pupils) pp.setAttribute("transform", `translate(${(3.5 * look * flip * (1 - gzW) + 3.5 * gzX).toFixed(2)} ${((glance > 0.95 ? -2 : 0) * (1 - gzW) + 2 * gzY).toFixed(2)})`);
       const [eyes, brows, rest] = FACE[expr] || FACE.neutral;
       const blinking = blinkAt(f, phase);
       show(groups.eyes, `eyes_${blinking ? "closed" : eyes}`, "eyes_neutral");
@@ -307,7 +346,7 @@ async function buildProp(d, parent) {
   const phase = hash(d.id);
   return {
     g, render(s, f) {
-      const life = lifetime(d, s, f);
+      const life = lifetime(d, s, f, PROP_FADE, PROP_FADE);  // props fade over 6 frames
       if (!life || d.visible === false) return hide(g);
       g.setAttribute("display", "inline");
       const an = animate(d.animation, life.pIn), tr = transformAt(d, d.transform || {}, f), flip = facing(d, f) ? -1 : 1;
@@ -880,7 +919,7 @@ const FX_BUILDERS = {
 };
 
 // ---------- stage ----------
-let M = null, SCENES = [], LAYERS = [], BG = {}, SKY = {}, TINT = null, DIPR = null, HAZE = null, LOOK = [], current = -1;
+let CUR_SC = null, M = null, SCENES = [], LAYERS = [], BG = {}, SKY = {}, TINT = null, DIPR = null, HAZE = null, LOOK = [], current = -1;
 let SUN = null, PANEL = null, BLOOM = null;  // ink: the vermilion sun over the grade; comic: the panel border and gutters
 async function init() {
   const video = PARAMS.get("video");
@@ -1126,6 +1165,7 @@ function renderFrame(frameNumber, fps = 30) {
     PANEL.gutter.setAttribute("d", `M0 0 H${W} V${H} H0 Z ${poly}`);
     PANEL.border.setAttribute("d", poly);
   }
+  CUR_SC = sc;
   for (const a of sc.actors) a.render(s, f, t);
   for (const fx of sc.fxs) fx((f - s.start_frame) / M.fps);
   for (const a of sc.texts) a.render(s, f, t);

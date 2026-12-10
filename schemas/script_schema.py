@@ -27,9 +27,9 @@ EMOTIONS = ("neutral", "calm", "serene", "happy", "joy", "love", "hope", "awe", 
             "pride", "cunning", "determined", "menace")
 Emotion = Literal[EMOTIONS]  # type: ignore[valid-type]
 # What a character does on a line, at its first word ("walk:900" / "run:300" = to that x)
-ACTIONS = ("pray", "kneel", "bow", "sit", "stand", "raise", "reach", "point", "bless", "embrace", "nod", "shake", "look",
+ACTIONS = ("pray", "kneel", "bow", "sit", "stand", "raise", "reach", "point", "bless", "embrace", "gather", "nod", "shake", "look",
            "listen", "jump", "strike", "work", "read", "fall", "cower", "scream", "sleep", "eat", "carry", "wave", "walk",
-           "run", "appear", "vanish", "lie", "laugh", "weep", "meditate",
+           "limp", "run", "appear", "vanish", "lie", "laugh", "weep", "meditate",
            "hold", "shoulder", "give", "drop", "ride", "sweep", "dance", "hug", "fly", "land", "dash", "blast", "punch", "power")
 PROP_ACTIONS = {"hold", "shoulder", "give", "drop", "ride"}  # need a prop: "hold:coin" (give hands it to the line's `to`)
 # How someone or something comes on and goes off on a line's cue ("id" or "id:how"; first listed how is the default)
@@ -88,7 +88,7 @@ def acted_by(say: str, cast: dict[str, list[str]], actors: list[str], by: str) -
 
 
 # Timed staging moves on a cast member, `at` seconds into the scene
-MOVES = ("walk", "run", "climb", "fly", "drift", "glide", "roll", "raise", "reach", "bless", "lower", "stand", "kneel",
+MOVES = ("walk", "limp", "run", "climb", "fly", "drift", "glide", "roll", "raise", "reach", "bless", "lower", "stand", "kneel",
          "bow", "sit", "lie", "collapse", "rock", "dance", "whirl", "sink", "grow", "appear", "vanish", "breathe", "flicker")
 SKIES = ("dawn", "day", "dusk", "night", "storm")
 FX = ("rays", "sparkle", "rain", "lightning", "dove", "mist", "ripples", "fireflies", "petals")
