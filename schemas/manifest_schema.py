@@ -68,6 +68,7 @@ class Character(BaseModel):
     animation: Animation = "slide_up"
     shadow: bool = True  # contact shadow at the feet (off for flying or perched figures)
     beats: list[CharacterBeat] = Field(default_factory=list)
+    mouth_frames: list[tuple[int, Literal["A", "B", "C", "D", "E", "F", "G", "H", "S", "X"]]] = Field(default_factory=list)  # [frame, lip shape] for dialogue (also in beats)
 
 
 class Prop(BaseModel):

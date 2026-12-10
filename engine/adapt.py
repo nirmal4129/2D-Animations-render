@@ -1064,6 +1064,18 @@ def segments(said: list[dict], lines: list[dict], sf: int, ef: int, theme: str, 
             out.append(g)
     if len(out) > 1 and span(out[-1]) < 0.6 * lo and same(out[-2], out[-1]):  # only a real scrap joins the shot before
         out[-2:] = [out[-2] + out[-1]]
+    forced = []  # force a cut: a shot (it lasts until the next one starts) over `hi` splits into equal-time parts at word starts
+    for i, g in enumerate(out):
+        t0 = said[g[0]]["start"]
+        dur = (said[out[i + 1][0]]["start"] if i + 1 < len(out) else said[g[-1]]["end"]) - t0
+        n, cuts = math.ceil(dur / hi - 1e-6), []
+        for j in range(1, min(n, len(g))):
+            k = min((k for k in g[1:] if not cuts or k > cuts[-1]), key=lambda k: abs(said[k]["start"] - (t0 + j * dur / n)), default=None)
+            if k is not None:
+                cuts.append(k)
+        bounds = [g[0]] + cuts + [g[-1] + 1]
+        forced += [g[a - g[0]:b - g[0]] for a, b in zip(bounds, bounds[1:])]
+    out = forced
     starts = [sf] + [max(sf, F(said[g[0]]["start"]) - 3) for g in out[1:]]  # cut a beat before the words
     return [(g[0], g[-1], s0, s1) for g, s0, s1 in zip(out, starts, starts[1:] + [ef])]
 
@@ -1512,6 +1524,13 @@ def build(video: str, timing: dict | None = None, words: list[dict] | None = Non
             stay = {c["who"] for c in flat[i - 1]["cast"]} - gone
             stay -= {c["who"] for c in beat["cast"] if not 0 <= c.get("x", 960) <= 1920}  # marked offscreen: walks on again
         chars, props, focus, talk, cues = build_cast(beat, script.characters, t["start"], s1, sf, ef, said, sid, stay)
+        for c in chars:  # [frame, mouth shape] pairs for whoever speaks (lines "by" them), straight from the word times
+            mf = []
+            for b in sorted((b for b in c["beats"] if b.get("mouth")), key=lambda b: b["frame"]):
+                if not mf or mf[-1][1] != b["mouth"]:
+                    mf.append([b["frame"], b["mouth"]])
+            if mf:
+                c["mouth_frames"] = mf
         new_place = i == 0 or bi == 0 or beat["place"] != flat[i - 1]["place"]
         shots, shot_notes = plan_coverage(chars, props, focus, said, beat["lines"], talk, cues, new_place,
                                           notes[-1] if notes else None, i, sf, ef, theme)

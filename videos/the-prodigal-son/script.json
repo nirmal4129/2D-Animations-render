@@ -231,11 +231,8 @@
      "props": [
       {
        "id": "fold",
-       "art": "fold"
-      },
-      {
-       "id": "ground",
-       "art": "field"
+       "art": "fold",
+       "x": 1500.0
       }
      ],
      "lines": [
@@ -252,7 +249,6 @@
        "action": {
         "father": "look"
        },
-       "original_say": "An old man is standing at the edge of his land, staring down a dusty road, the way he has every evening for years.",
        "delivery": "slow"
       },
       {
@@ -318,7 +314,7 @@
       },
       {
        "say": "Come, sit with me. All are welcome here.",
-       "by": "jesus",
+       "by": "father",
        "actors": [
         "father",
         "younger"
@@ -328,8 +324,7 @@
         "younger": "grief"
        },
        "intensity": 3,
-       "original_say": "To understand, we have to go back to a hillside in Galilee, and a teacher who was eating with all the wrong people.",
-       "delivery": "calm"
+       "delivery": "soft"
       }
      ]
     }
@@ -470,12 +465,11 @@
         "pharisee": "point"
        },
        "delivery": "shout",
-       "verse": "Luke 15:2",
-       "original_say": "This man welcomes sinners, and eats with them."
+       "verse": "Luke 15:2"
       },
       {
-       "say": "It was said as an accusation, and everyone heard it.",
-       "by": "narrator",
+       "say": "He eats with the likes of them. Is this a holy man?",
+       "by": "pharisee",
        "actors": [
         "pharisee",
         "jesus"
@@ -487,11 +481,12 @@
        "intensity": 2,
        "action": {
         "pharisee": "shake"
-       }
+       },
+       "delivery": "shout"
       },
       {
-       "say": "Jesus did not argue, and he did not defend himself.",
-       "by": "narrator",
+       "say": "I will not argue with you, friends. Only listen.",
+       "by": "jesus",
        "actors": [
         "jesus"
        ],
@@ -501,7 +496,8 @@
        "intensity": 2,
        "action": {
         "jesus": "stand"
-       }
+       },
+       "delivery": "normal"
       },
       {
        "say": "Listen. I will tell you three stories of things that were lost.",
@@ -516,7 +512,6 @@
        "action": {
         "jesus": "raise"
        },
-       "original_say": "Instead, he told them three stories about things that were lost.",
        "delivery": "normal"
       }
      ]
@@ -1372,11 +1367,13 @@
      "props": [
       {
        "id": "flock",
-       "art": "flock"
+       "art": "flock",
+       "x": 900.0
       },
       {
        "id": "staff",
-       "art": "staff"
+       "art": "staff",
+       "x": 1150.0
       }
      ],
      "lines": [
@@ -1684,8 +1681,8 @@
        "intensity": 1
       },
       {
-       "say": "Then, against every custom, he agreed.",
-       "by": "narrator",
+       "say": "Take it, my son. It is yours.",
+       "by": "father",
        "actors": [
         "father"
        ],
@@ -1695,7 +1692,8 @@
        "intensity": 2,
        "action": {
         "father": "nod"
-       }
+       },
+       "delivery": "slow"
       },
       {
        "say": "He divided his property, and put the deed to the younger son's share into his hand.",
@@ -1917,8 +1915,8 @@
        "verse": "Luke 15:13"
       },
       {
-       "say": "The servants loaded his donkey without a word.",
-       "by": "narrator",
+       "say": "Your donkey is loaded, master. God keep you on the road.",
+       "by": "servant",
        "actors": [
         "servant"
        ],
@@ -1928,7 +1926,8 @@
        "intensity": 2,
        "action": {
         "servant": "bow"
-       }
+       },
+       "delivery": "soft"
       },
       {
        "say": "Do not wait up for me.",
@@ -3163,15 +3162,16 @@
        "verse": "Luke 15:20"
       },
       {
-       "say": "He knew him at once, the way only a parent knows a walk from a great distance.",
-       "by": "narrator",
+       "say": "My son. That is my son!",
+       "by": "father",
        "actors": [
         "father"
        ],
        "emotion": {
         "father": "love"
        },
-       "intensity": 2
+       "intensity": 2,
+       "delivery": "slow"
       },
       {
        "say": "In that culture, an old man of dignity never ran; to run, he would have to hitch up his long robe and show his legs to the whole village.",
@@ -3235,8 +3235,8 @@
        "verse": "Luke 15:20"
       },
       {
-       "say": "He kissed him, again and again, rags and dirt and all.",
-       "by": "narrator",
+       "say": "My boy, my boy. You are home.",
+       "by": "father",
        "actors": [
         "father"
        ],
@@ -3246,7 +3246,8 @@
        "intensity": 3,
        "action": {
         "father": "weep"
-       }
+       },
+       "delivery": "slow"
       },
       {
        "say": "The son fell to his knees and began the speech he had practised for so long.",
@@ -3381,8 +3382,8 @@
        "verse": "Luke 15:22"
       },
       {
-       "say": "The servant ran for it.",
-       "by": "narrator",
+       "say": "At once, master! The best robe!",
+       "by": "servant",
        "actors": [
         "servant"
        ],
@@ -3392,7 +3393,8 @@
        "intensity": 2,
        "action": {
         "servant": "hold:robe"
-       }
+       },
+       "delivery": "normal"
       },
       {
        "say": "The best robe was the father's own, the robe worn for honoured guests.",
@@ -3505,15 +3507,16 @@
        "intensity": 2
       },
       {
-       "say": "You are not a servant in this house, he was saying, you are my son.",
-       "by": "narrator",
+       "say": "You are not my servant. You are my son.",
+       "by": "father",
        "actors": [
         "father"
        ],
        "emotion": {
         "father": "love"
        },
-       "intensity": 2
+       "intensity": 2,
+       "delivery": "slow"
       },
       {
        "say": "Bring the fattened calf, and let us eat and celebrate.",
@@ -3649,8 +3652,8 @@
        }
       },
       {
-       "say": "The fattened calf was enough to feed the whole village, so the whole village came.",
-       "by": "narrator",
+       "say": "Come, all of you! The master's lost son is home, and there is a feast!",
+       "by": "servant",
        "actors": [
         "servant"
        ],
@@ -3660,7 +3663,8 @@
        "intensity": 2,
        "enter": [
         "calf:walk"
-       ]
+       ],
+       "delivery": "normal"
       },
       {
        "say": "Musicians played, drums beat, and the neighbours danced in the courtyard.",
@@ -3721,8 +3725,8 @@
        "intensity": 2
       },
       {
-       "say": "It was for one thing only: he had come home.",
-       "by": "narrator",
+       "say": "Eat, my son. There is only one reason for tonight: you have come home.",
+       "by": "father",
        "actors": [
         "father",
         "younger"
@@ -3731,7 +3735,8 @@
         "father": "love",
         "younger": "joy"
        },
-       "intensity": 3
+       "intensity": 3,
+       "delivery": "slow"
       }
      ]
     }
@@ -3953,8 +3958,8 @@
        ]
       },
       {
-       "say": "He left his own feast and came outside to plead with his son.",
-       "by": "narrator",
+       "say": "Son, please. Come inside and sit at my table.",
+       "by": "father",
        "actors": [
         "father"
        ],
@@ -3964,7 +3969,8 @@
        "intensity": 2,
        "offscreen": [
         "table"
-       ]
+       ],
+       "delivery": "slow"
       },
       {
        "say": "He went out to the angry son, just as he had run out to the lost one.",
@@ -4307,11 +4313,13 @@
      "props": [
       {
        "id": "flock",
-       "art": "flock"
+       "art": "flock",
+       "x": 900.0
       },
       {
        "id": "staff",
-       "art": "staff"
+       "art": "staff",
+       "x": 1150.0
       }
      ],
      "lines": [
@@ -4357,8 +4365,8 @@
        }
       },
       {
-       "say": "And the Pharisees, standing at the edge, grumbling, were the elder brother.",
-       "by": "narrator",
+       "say": "And you who stand outside, grumbling. Which son are you?",
+       "by": "jesus",
        "actors": [
         "pharisee"
        ],
@@ -4371,7 +4379,8 @@
        },
        "offscreen": [
         "elder"
-       ]
+       ],
+       "delivery": "normal"
       },
       {
        "say": "They had worked hard, kept every rule, and never once left the farm.",

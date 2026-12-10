@@ -40,6 +40,7 @@ const FACE = {
   determined: ["neutral", "angry", "X"], menace: ["narrow", "angry", "X"],
 };
 const JOINTS = ["torso", "head", "arm_left", "forearm_left", "arm_right", "forearm_right", "leg_left", "leg_right"];
+const MOUTH_MIX = 3;  // frames to crossfade between lip shapes
 const POSE_EASE = 8, ENTER = 12, EXIT = 8, DIP = 10;
 const LAG = { forearm_left: 2, forearm_right: 2, head: 2 };  // follow-through: these trail their parent joint (frames)
 const SERIF = "'Liberation Serif', 'DejaVu Serif', serif";
@@ -260,8 +261,13 @@ async function buildCharacter(d, parent, scene) {
           n.setAttribute("transform", `rotate(${torso.toFixed(3)} ${joints.torso.pivot}) rotate(${deg.toFixed(3)} ${pivot})`);
         } else n.setAttribute("transform", `rotate(${deg.toFixed(3)} ${pivot})`);
       }
-      let expr = d.rig.expression || "neutral", mouth = "X", aim = lookDir;
-      for (const b of d.beats) { if (b.frame > f) break; if (b.expression) expr = b.expression; if (b.mouth) mouth = b.mouth; if (b.look != null) aim = b.look; }
+      let expr = d.rig.expression || "neutral", mouth = "X", prevMouth = "X", mouthAt = -1e9, aim = lookDir;
+      for (const b of d.beats) {
+        if (b.frame > f) break;
+        if (b.expression) expr = b.expression;
+        if (b.mouth && b.mouth !== mouth) { prevMouth = mouth; mouth = b.mouth; mouthAt = b.frame; }  // lip-sync cue (adapt.py); X = closed -> the emotion's resting mouth
+        if (b.look != null) aim = b.look;
+      }
       // Eyes: look where they walk, else mostly at whom they attend to (the speaker, the one spoken to; at first the
       // nearest figure) with glances to camera; saccades are instant.
       const slot = Math.floor((f + phase) / 75), glance = rand(slot, phase + 3);
@@ -271,7 +277,14 @@ async function buildCharacter(d, parent, scene) {
       const blinking = blinkAt(f, phase);
       show(groups.eyes, `eyes_${blinking ? "closed" : eyes}`, "eyes_neutral");
       show(groups.eyebrows, `eyebrows_${brows}`, "eyebrows_neutral");
-      show(groups.mouth, `mouth_${mouth === "X" ? rest : mouth}`, "mouth_X");
+      // Mouth: show the cued shape, crossfading from the previous one over MOUTH_MIX frames.
+      const mid = m => { const id = `mouth_${m === "X" ? rest : m}`; return groups.mouth.some(n => n.id === id) ? id : "mouth_X"; };
+      const cur = mid(mouth), old = mid(prevMouth), k = EASE.easeInOutCubic(clamp01((f - mouthAt) / MOUTH_MIX));
+      for (const n of groups.mouth) {
+        const on = n.id === cur || (k < 1 && n.id === old);
+        n.setAttribute("display", on ? "inline" : "none");
+        n.setAttribute("opacity", n.id === cur ? (cur === old ? 1 : k) : 1 - k);
+      }
     },
   };
   return self;
