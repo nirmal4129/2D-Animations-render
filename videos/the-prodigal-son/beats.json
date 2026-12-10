@@ -1,358 +1,425 @@
 {
  "voice": "am_michael",
  "speed": 0.95,
- "duration": 952.157,
+ "duration": 939.231,
  "beats": [
   {
    "chapter": 0,
    "beat": 0,
    "start": 1.6,
-   "end": 46.565,
-   "spoken": []
+   "end": 35.163,
+   "spoken": [
+    {
+     "speaker": "father",
+     "start": 1.6,
+     "end": 4.693
+    },
+    {
+     "speaker": "father",
+     "start": 32.517,
+     "end": 35.163
+    }
+   ]
   },
   {
    "chapter": 1,
    "beat": 0,
-   "start": 48.615,
-   "end": 91.756,
+   "start": 37.213,
+   "end": 77.538,
    "spoken": [
     {
      "speaker": "pharisee",
-     "start": 76.212,
-     "end": 79.689
+     "start": 64.81,
+     "end": 70.271
+    },
+    {
+     "speaker": "jesus",
+     "start": 70.391,
+     "end": 77.538
     }
    ]
   },
   {
    "chapter": 1,
    "beat": 1,
-   "start": 92.206,
-   "end": 106.449,
+   "start": 77.988,
+   "end": 92.231,
    "spoken": [
     {
      "speaker": "jesus",
-     "start": 99.537,
-     "end": 106.449
+     "start": 85.319,
+     "end": 92.231
     }
    ]
   },
   {
    "chapter": 2,
    "beat": 0,
-   "start": 108.499,
-   "end": 147.032,
+   "start": 94.281,
+   "end": 132.814,
    "spoken": [
     {
      "speaker": "shepherd",
-     "start": 132.0,
-     "end": 134.645
+     "start": 117.782,
+     "end": 120.427
     }
    ]
   },
   {
    "chapter": 2,
    "beat": 1,
-   "start": 147.482,
-   "end": 170.117,
+   "start": 133.264,
+   "end": 155.899,
    "spoken": []
   },
   {
    "chapter": 2,
    "beat": 2,
-   "start": 170.567,
-   "end": 193.377,
+   "start": 156.349,
+   "end": 179.159,
    "spoken": [
     {
      "speaker": "shepherd",
-     "start": 178.111,
-     "end": 181.161
+     "start": 163.893,
+     "end": 166.943
     }
    ]
   },
   {
    "chapter": 3,
    "beat": 0,
-   "start": 195.427,
-   "end": 232.531,
+   "start": 181.209,
+   "end": 218.313,
    "spoken": [
     {
      "speaker": "woman",
-     "start": 203.931,
-     "end": 205.638
+     "start": 189.713,
+     "end": 191.42
     }
    ]
   },
   {
    "chapter": 3,
    "beat": 1,
-   "start": 232.981,
-   "end": 252.656,
+   "start": 218.763,
+   "end": 238.438,
    "spoken": [
     {
      "speaker": "woman",
-     "start": 239.139,
-     "end": 242.616
+     "start": 224.921,
+     "end": 228.398
     }
    ]
   },
   {
    "chapter": 4,
    "beat": 0,
-   "start": 254.706,
-   "end": 268.373,
+   "start": 240.488,
+   "end": 254.155,
    "spoken": [
     {
      "speaker": "jesus",
-     "start": 266.005,
-     "end": 268.373
+     "start": 251.787,
+     "end": 254.155
     }
    ]
   },
   {
    "chapter": 4,
    "beat": 1,
-   "start": 268.823,
-   "end": 292.481,
+   "start": 254.605,
+   "end": 278.263,
    "spoken": []
   },
   {
    "chapter": 5,
    "beat": 0,
-   "start": 294.531,
-   "end": 338.499,
+   "start": 280.313,
+   "end": 323.972,
    "spoken": [
     {
      "speaker": "younger",
-     "start": 299.729,
-     "end": 301.691
+     "start": 285.511,
+     "end": 287.473
+    },
+    {
+     "speaker": "father",
+     "start": 310.668,
+     "end": 313.335
     }
    ]
   },
   {
    "chapter": 5,
    "beat": 1,
-   "start": 338.949,
-   "end": 363.629,
+   "start": 324.422,
+   "end": 349.102,
    "spoken": [
     {
      "speaker": "buyer",
-     "start": 349.778,
-     "end": 352.786
+     "start": 335.251,
+     "end": 338.259
     },
     {
      "speaker": "younger",
-     "start": 352.906,
-     "end": 353.482
+     "start": 338.379,
+     "end": 338.955
     }
    ]
   },
   {
    "chapter": 5,
    "beat": 2,
-   "start": 364.079,
-   "end": 383.305,
+   "start": 349.552,
+   "end": 368.963,
    "spoken": [
     {
+     "speaker": "servant",
+     "start": 353.512,
+     "end": 356.797
+    },
+    {
      "speaker": "younger",
-     "start": 371.26,
-     "end": 372.519
+     "start": 356.917,
+     "end": 358.176
     }
    ]
   },
   {
    "chapter": 6,
    "beat": 0,
-   "start": 385.355,
-   "end": 439.947,
+   "start": 371.013,
+   "end": 425.604,
    "spoken": [
     {
      "speaker": "younger",
-     "start": 428.733,
-     "end": 429.864
+     "start": 414.391,
+     "end": 415.521
     }
    ]
   },
   {
    "chapter": 7,
    "beat": 0,
-   "start": 441.997,
-   "end": 466.402,
+   "start": 427.654,
+   "end": 452.059,
    "spoken": []
   },
   {
    "chapter": 7,
    "beat": 1,
-   "start": 466.852,
-   "end": 493.951,
+   "start": 452.509,
+   "end": 479.608,
    "spoken": [
     {
      "speaker": "citizen",
-     "start": 472.86,
-     "end": 475.953
+     "start": 458.517,
+     "end": 461.611
     }
    ]
   },
   {
    "chapter": 7,
    "beat": 2,
-   "start": 494.401,
-   "end": 521.387,
+   "start": 480.058,
+   "end": 507.045,
    "spoken": []
   },
   {
    "chapter": 8,
    "beat": 0,
-   "start": 523.437,
-   "end": 567.613,
+   "start": 509.095,
+   "end": 553.271,
    "spoken": [
     {
      "speaker": "younger",
-     "start": 532.389,
-     "end": 537.936
+     "start": 518.047,
+     "end": 523.593
     },
     {
      "speaker": "younger",
-     "start": 548.651,
-     "end": 554.048
+     "start": 534.308,
+     "end": 539.705
     },
     {
      "speaker": "younger",
-     "start": 554.168,
-     "end": 556.621
+     "start": 539.825,
+     "end": 542.279
     },
     {
      "speaker": "younger",
-     "start": 556.741,
-     "end": 558.683
+     "start": 542.399,
+     "end": 544.34
     }
    ]
   },
   {
    "chapter": 8,
    "beat": 1,
-   "start": 568.063,
-   "end": 585.391,
+   "start": 553.721,
+   "end": 571.049,
    "spoken": [
     {
      "speaker": "younger",
-     "start": 575.394,
-     "end": 577.933
+     "start": 561.051,
+     "end": 563.59
     }
    ]
   },
   {
    "chapter": 9,
    "beat": 0,
-   "start": 587.441,
-   "end": 615.879,
+   "start": 573.099,
+   "end": 601.536,
    "spoken": []
   },
   {
    "chapter": 9,
    "beat": 1,
-   "start": 616.329,
-   "end": 678.643,
+   "start": 601.986,
+   "end": 662.375,
    "spoken": [
     {
+     "speaker": "father",
+     "start": 616.933,
+     "end": 619.343
+    },
+    {
+     "speaker": "father",
+     "start": 643.647,
+     "end": 646.293
+    },
+    {
      "speaker": "younger",
-     "start": 667.536,
-     "end": 672.827
+     "start": 651.269,
+     "end": 656.559
     }
    ]
   },
   {
    "chapter": 9,
    "beat": 2,
-   "start": 679.093,
-   "end": 724.194,
+   "start": 662.825,
+   "end": 707.313,
    "spoken": [
     {
      "speaker": "father",
-     "start": 679.093,
-     "end": 681.653
+     "start": 662.825,
+     "end": 665.385
+    },
+    {
+     "speaker": "servant",
+     "start": 665.505,
+     "end": 667.276
     },
     {
      "speaker": "father",
-     "start": 692.517,
-     "end": 695.311
+     "start": 676.391,
+     "end": 679.185
     },
     {
      "speaker": "father",
-     "start": 716.394,
-     "end": 719.466
+     "start": 696.385,
+     "end": 699.393
     },
     {
      "speaker": "father",
-     "start": 719.586,
-     "end": 724.194
+     "start": 699.513,
+     "end": 702.585
+    },
+    {
+     "speaker": "father",
+     "start": 702.705,
+     "end": 707.313
     }
    ]
   },
   {
    "chapter": 10,
    "beat": 0,
-   "start": 726.244,
-   "end": 754.511,
-   "spoken": []
-  },
-  {
-   "chapter": 11,
-   "beat": 0,
-   "start": 756.561,
-   "end": 793.209,
+   "start": 709.363,
+   "end": 740.273,
    "spoken": [
-    {
-     "speaker": "elder",
-     "start": 765.598,
-     "end": 767.006
-    },
     {
      "speaker": "servant",
-     "start": 767.126,
-     "end": 773.078
-    }
-   ]
-  },
-  {
-   "chapter": 11,
-   "beat": 1,
-   "start": 793.659,
-   "end": 851.696,
-   "spoken": [
-    {
-     "speaker": "elder",
-     "start": 807.987,
-     "end": 810.611
-    },
-    {
-     "speaker": "elder",
-     "start": 810.731,
-     "end": 821.547
+     "start": 711.659,
+     "end": 715.35
     },
     {
      "speaker": "father",
-     "start": 841.051,
-     "end": 851.696
+     "start": 735.217,
+     "end": 740.273
+    }
+   ]
+  },
+  {
+   "chapter": 11,
+   "beat": 0,
+   "start": 742.323,
+   "end": 778.971,
+   "spoken": [
+    {
+     "speaker": "elder",
+     "start": 751.36,
+     "end": 752.768
+    },
+    {
+     "speaker": "servant",
+     "start": 752.888,
+     "end": 758.84
+    }
+   ]
+  },
+  {
+   "chapter": 11,
+   "beat": 1,
+   "start": 779.421,
+   "end": 836.482,
+   "spoken": [
+    {
+     "speaker": "father",
+     "start": 784.362,
+     "end": 787.989
+    },
+    {
+     "speaker": "elder",
+     "start": 792.773,
+     "end": 795.397
+    },
+    {
+     "speaker": "elder",
+     "start": 795.517,
+     "end": 806.333
+    },
+    {
+     "speaker": "father",
+     "start": 825.837,
+     "end": 836.482
     }
    ]
   },
   {
    "chapter": 12,
    "beat": 0,
-   "start": 853.746,
-   "end": 875.442,
+   "start": 838.532,
+   "end": 860.228,
    "spoken": []
   },
   {
    "chapter": 12,
    "beat": 1,
-   "start": 875.892,
-   "end": 950.707,
+   "start": 860.678,
+   "end": 937.781,
    "spoken": [
     {
      "speaker": "jesus",
-     "start": 904.983,
-     "end": 906.305
+     "start": 873.406,
+     "end": 877.203
+    },
+    {
+     "speaker": "jesus",
+     "start": 892.057,
+     "end": 893.379
     }
    ]
   }
