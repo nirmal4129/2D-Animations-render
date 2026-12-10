@@ -1605,6 +1605,17 @@ def build(video: str, timing: dict | None = None, words: list[dict] | None = Non
                     mf.append([b["frame"], b["mouth"]])
             if mf:
                 c["mouth_frames"] = mf
+            # Inject `gait`, `look`, and ensure all beats have needed fields for stage.html animation
+            for b in c.get("beats", []):
+                # Add gait cue if moving (stage.html LEGGED check)
+                if b.get("transform", {}).get("x") and not b.get("gait"):
+                    b["gait"] = "walk"  # default locomotion
+                # Add expression/look cues if none exist (defaults from character)
+                if not b.get("expression"):
+                    b.setdefault("expression", c.get("rig", {}).get("expression", "neutral"))
+                # Ensure look cue exists (stage.html gaze tracking)
+                if "look" not in b:
+                    b["look"] = None  # neutral: no forced gaze
         new_place = i == 0 or bi == 0 or beat["place"] != flat[i - 1]["place"]
         kinds = treatments(beat["lines"])
         for c in chars:  # a person new to the video is revealed with an entrance (pop-in), not hard-cut onto the set
