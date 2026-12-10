@@ -211,7 +211,7 @@
    "ref": "Luke 15:20",
    "scenes": [
     {
-     "place": "desert",
+     "place": "field",
      "sky": "dusk",
      "fx": [
       "rays"
@@ -228,7 +228,16 @@
        "flip": true
       }
      ],
-     "props": [],
+     "props": [
+      {
+       "id": "fold",
+       "art": "fold"
+      },
+      {
+       "id": "ground",
+       "art": "field"
+      }
+     ],
      "lines": [
       {
        "say": "An old man is standing at the edge of his land, staring down a dusty road, the way he has every evening for years.",
@@ -1353,7 +1362,16 @@
        "flip": true
       }
      ],
-     "props": [],
+     "props": [
+      {
+       "id": "flock",
+       "art": "flock"
+      },
+      {
+       "id": "staff",
+       "art": "staff"
+      }
+     ],
      "lines": [
       {
        "say": "The Pharisees nodded along; anyone would search for a lost sheep or a lost coin.",
@@ -2241,7 +2259,7 @@
    "ref": "Luke 15:14-16",
    "scenes": [
     {
-     "place": "desert",
+     "place": "field",
      "sky": "storm",
      "fx": [
       "mist"
@@ -2834,7 +2852,7 @@
      ]
     },
     {
-     "place": "desert",
+     "place": "field",
      "sky": "day",
      "fx": [],
      "cast": [
@@ -4279,7 +4297,16 @@
        "n": 5
       }
      ],
-     "props": [],
+     "props": [
+      {
+       "id": "flock",
+       "art": "flock"
+      },
+      {
+       "id": "staff",
+       "art": "staff"
+      }
+     ],
      "lines": [
       {
        "say": "Remember who was listening.",
